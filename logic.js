@@ -79,8 +79,8 @@
   function sentence(result) {
     if (result.empty) return 'Type a path to check.';
     if (!result.decision) return 'Not ignored: no rule in this file matches ' + result.path + '.';
-    const verb = result.decision.negated ? 're-included' : 'ignored';
-    return (result.ignored ? 'Ignored' : 'Not ignored') + ': ' + verb + ' by line ' + result.decision.line + ' (' + result.decision.rule + ').';
+    const tail = ' by line ' + result.decision.line + ' (' + result.decision.rule + ').';
+    return result.ignored ? 'Ignored' + tail : 'Not ignored: re-included' + tail;
   }
 
   const api = { parse, explain, sentence, normalisePath, globToRegex };

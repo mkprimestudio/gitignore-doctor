@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gitignore-doctor — why is this file ignored?</title>
+<meta name="description" content="Paste a .gitignore and a path: see which rule decides it, which lines matched, and why. Runs in your browser, nothing uploaded.">
+<style>
+  :root {
+    --paper: #f8f4ec; --surface: #fffdf9; --ink: #14191e; --muted: #6a6f76;
+    --line: #e5ded1; --accent: #3b4c9a; --good: #2f6b46; --bad: #a33a2c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 22px 64px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  h1 { font-size: 34px; letter-spacing: -0.8px; margin: 0; }
+  .sub { color: var(--muted); margin: 10px 0 26px; max-width: 60ch; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+  .label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  textarea, input { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px; color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 14px; }
+  textarea { min-height: 260px; resize: vertical; line-height: 1.6; }
+  input { font-size: 16px; }
+  .verdict { font-size: 22px; line-height: 1.35; margin: 16px 0 4px; letter-spacing: -0.3px; }
+  .verdict.ignored { color: var(--bad); }
+  .verdict.kept { color: var(--good); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  ol { margin: 12px 0 0; padding-left: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  li { margin: 4px 0; color: var(--muted); }
+  li.win { color: var(--ink); font-weight: 600; }
+  li span.line { color: var(--muted); font-weight: 400; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 26px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="dot"></span><h1>gitignore-doctor</h1></header>
+  <p class="sub">Paste a <code>.gitignore</code> and a path. You get the rule that decides it, every line that matched, and which one won. Nothing leaves this page.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">.gitignore</div>
+      <textarea id="rules" spellcheck="false"># build output
+dist/
+build/
+*.log
+!keep.log
+
+# dependencies
+node_modules/
+
+# env files, except the example
+.env
+.env.*
+!.env.example
+</textarea>
+    </div>
+    <div class="card">
+      <div class="label">Path to check</div>
+      <input id="path" value="logs/debug.log" spellcheck="false" autocomplete="off">
+      <div class="verdict" id="verdict"></div>
+      <div class="hint" id="hint"></div>
+      <ol id="matches"></ol>
+    </div>
+  </div>
+
+  <footer>Rules are read the way git reads them: last match wins, <code>!</code> re-includes, a leading slash anchors to the repo root, a trailing slash means a folder, and a pattern containing a slash is anchored too. <a href="https://github.com/mkprimestudio/gitignore-doctor">Source</a>.</footer>
+</div>
+<script src="logic.js"></script>
+<script>
+  const rulesEl = document.getElementById('rules');
+  const pathEl = document.getElementById('path');
+  const verdictEl = document.getElementById('verdict');
+  const hintEl = document.getElementById('hint');
+  const matchesEl = document.getElementById('matches');
+
+  function render() {
+    const result = GitignoreDoctor.explain(rulesEl.value, pathEl.value);
+    verdictEl.textContent = GitignoreDoctor.sentence(result);
+    verdictEl.className = 'verdict ' + (result.empty ? '' : (result.ignored ? 'ignored' : 'kept'));
+    hintEl.textContent = result.decision
+      ? 'Last matching rule wins. ' + result.matches.length + ' rule' + (result.matches.length === 1 ? '' : 's') + ' matched this path.'
+      : (result.empty ? '' : 'No rule matched, so git tracks this file.');
+    matchesEl.innerHTML = '';
+    result.matches.forEach((rule) => {
+      const li = document.createElement('li');
+      if (result.decision && rule.line === result.decision.line) li.className = 'win';
+      li.textContent = rule.rule;
+      const span = document.createElement('span');
+      span.className = 'line';
+      span.textContent = '  line ' + rule.line + (rule.negated ? '  (re-include)' : '');
+      li.appendChild(span);
+      matchesEl.appendChild(li);
+    });
+  }
+  rulesEl.addEventListener('input', render);
+  pathEl.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

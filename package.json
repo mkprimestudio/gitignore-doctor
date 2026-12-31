@@ -2,7 +2,7 @@
   "name": "gitignore-doctor",
   "version": "1.0.0",
   "description": "Explain why a path is ignored: which .gitignore rule decides it, and which lines matched.",
-  "scripts": { "test": "node --test test/" },
+  "scripts": { "test": "node --test" },
   "keywords": ["gitignore", "git", "explain", "debug", "browser", "offline"],
   "author": "Mohamed Kamal",
   "license": "MIT",
